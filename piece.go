@@ -1,0 +1,39 @@
+package checkers
+
+// NewPiece constructs and returns new instance of Piece
+// with provided values
+func NewPiece(player Player, isKing bool) *Piece {
+	return &Piece{
+		player: player,
+		king:   king(isKing),
+	}
+}
+
+// king type represents whether the piece is a king or not
+type king bool
+
+// Index is helper method for computing an int value for the King type
+// where 0 represents non-king piece and 1 represents king piece
+func (k king) Index() int {
+	if k {
+		return 1
+	}
+	return 0
+}
+
+// Piece represents players Piece on the board Values are immutable, for any changes
+// a new instance should be constructed
+type Piece struct {
+	player Player
+	king   king
+}
+
+// String returns string representation of the Piece
+func (p *Piece) String() string {
+	return p.player.String() + func() string {
+		if p.king {
+			return "_king"
+		}
+		return ""
+	}()
+}
