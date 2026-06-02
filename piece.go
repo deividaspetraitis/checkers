@@ -4,8 +4,8 @@ package checkers
 // with provided values
 func NewPiece(player Player, isKing bool) *Piece {
 	return &Piece{
-		player: player,
-		king:   king(isKing),
+		Player: player,
+		King:   king(isKing),
 	}
 }
 
@@ -24,14 +24,14 @@ func (k king) Index() int {
 // Piece represents players Piece on the board Values are immutable, for any changes
 // a new instance should be constructed
 type Piece struct {
-	player Player
-	king   king
+	Player Player
+	King   king
 }
 
 // String returns string representation of the Piece
 func (p *Piece) String() string {
-	return p.player.String() + func() string {
-		if p.king {
+	return p.Player.String() + func() string {
+		if p.King {
 			return "_king"
 		}
 		return ""

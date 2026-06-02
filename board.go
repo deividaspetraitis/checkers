@@ -213,7 +213,7 @@ func (b Board) SimpleMove(move Move) (Board, error) {
 	// promote to a king when destination square
 	// lands on last the row on the opposite side of a board
 	if promoteToKing(piece, dest) {
-		piece = NewPiece(piece.player, true)
+		piece = NewPiece(piece.Player, true)
 	}
 
 	// swap piece from source to destination square
@@ -267,7 +267,7 @@ func (b Board) CaptureMove(move Move) (Board, error) {
 	// promote to a king when destination square
 	// lands on last the row on the opposite side of a board
 	if promoteToKing(piece, dest) {
-		piece = NewPiece(piece.player, true)
+		piece = NewPiece(piece.Player, true)
 	}
 
 	// swap piece from source to destination square

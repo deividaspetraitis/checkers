@@ -22,6 +22,16 @@ func NewGame(rules Rules) *Game {
 	}
 }
 
+// Turn returns current player turn in the game
+func (g *Game) Turn() Player {
+	return g.turn
+}
+
+// Board returns current game board state
+func (g *Game) Board() Board {
+	return g.board
+}
+
 var ErrMove = errors.New("TODO")
 
 // SimpleMove performs a simple move ( non-capture move ) on the game board

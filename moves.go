@@ -26,14 +26,14 @@ func moveRowDeltasFor(piece *Piece) []int {
 		return nil
 	}
 
-	return moveRowDeltas[piece.player][piece.king.Index()]
+	return moveRowDeltas[piece.Player][piece.King.Index()]
 }
 
 // promoteToKing determines whether the given piece can be promoted to king type piece
 // promotion happens when piece reaches the opposite end of the board
 // and promoted piece can move both forward and backward directions through the board
 func promoteToKing(piece *Piece, destination Square) bool {
-	if piece == nil || piece.king {
+	if piece == nil || piece.King {
 		return false // not valid piece or already a king
 	}
 
@@ -292,7 +292,7 @@ func squareCaptureMoves(b Board, player Square) Moves {
 	// Results in squares that are occupied only by opponent's pieces
 	squares = slices.Collect(func(yield func(Square) bool) {
 		for _, s := range squares {
-			if p := b.Get(s); p == nil || piece.player == p.player {
+			if p := b.Get(s); p == nil || piece.Player == p.Player {
 				continue
 			}
 
@@ -358,7 +358,7 @@ func boardCaptureMoves(b Board, p Player) Moves {
 	// last moved piece path and deriving capture moves based on that path
 	var squares []Square // player squares
 	b.ForEach(func(s Square, piece *Piece) bool {
-		if piece != nil && piece.player == p {
+		if piece != nil && piece.Player == p {
 			squares = append(squares, s)
 		}
 		return true
