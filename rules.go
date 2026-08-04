@@ -1,5 +1,7 @@
 package checkers
 
+import "maps"
+
 // RuleName represents a type for identifying a rule
 type RuleName string
 
@@ -34,6 +36,13 @@ func (r Rules) Enabled(id RuleName) bool {
 		return false
 	}
 	return rule.Enabled()
+}
+
+// Rules returns all rules in the set
+func (r Rules) Rules() map[RuleName]Rule {
+	rules := make(map[RuleName]Rule, len(r.rules))
+	maps.Copy(rules, r.rules)
+	return rules
 }
 
 // Empty reports whether the rules set is empty or not
