@@ -5,6 +5,30 @@ import (
 	"sync"
 )
 
+// GameOption represents a functional option for configuring a new game instance
+type GameOption func(*Game)
+
+// WithBoard defines a custom board for the game instance
+func WithBoard(b Board) GameOption {
+	return func(g *Game) {
+		g.board = b
+	}
+}
+
+// WithRules defines a set of rules for the game instance
+func WithRules(r Rules) GameOption {
+	return func(g *Game) {
+		g.rules = r
+	}
+}
+
+// WithStartingPlayer sets the starting player for the game instance
+func WithStartingPlayer(p Player) GameOption {
+	return func(g *Game) {
+		g.turn = p
+	}
+}
+
 // Game represents a checkers game instance
 type Game struct {
 	board Board        // game board
@@ -14,12 +38,28 @@ type Game struct {
 }
 
 // NewGame constructs a new game instance
-func NewGame(rules Rules) *Game {
-	return &Game{
-		board: NewBoard(),
-		rules: rules,
-		turn:  RedPlayer, // Dark color starts
+func NewGame(opt ...GameOption) (*Game, error) {
+	game := &Game{}
+
+	// apply provided options to the game instance
+	for _, o := range opt {
+		o(game)
 	}
+
+	// initialize a board if not provided via options
+	if game.board.GetPiecesCount() != PIECES {
+		game.board = NewBoard()
+	}
+
+	if game.rules.Empty() {
+		return nil, errors.New("game rules are not defined")
+	}
+
+	if game.turn.String() == "U" {
+		game.turn = RedPlayer // Dark color starts
+	}
+
+	return game, nil
 }
 
 // Turn returns current player turn in the game
@@ -30,6 +70,11 @@ func (g *Game) Turn() Player {
 // Board returns current game board state
 func (g *Game) Board() Board {
 	return g.board
+}
+
+// Rules returns current game rules
+func (g *Game) Rules() Rules {
+	return g.rules
 }
 
 var ErrMove = errors.New("TODO")

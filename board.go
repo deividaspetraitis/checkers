@@ -377,3 +377,16 @@ func (b Board) String() string {
 
 	return sb.String()
 }
+
+// GetPiecesCount returns the number of pieces currently on the board.
+func (b Board) GetPiecesCount() int {
+	var num int
+	b.ForEach(func(s Square, p *Piece) bool {
+		if p != nil {
+			num++
+		}
+		return true
+	})
+
+	return num
+}

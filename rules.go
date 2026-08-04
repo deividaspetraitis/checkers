@@ -36,6 +36,11 @@ func (r Rules) Enabled(id RuleName) bool {
 	return rule.Enabled()
 }
 
+// Empty reports whether the rules set is empty or not
+func (r Rules) Empty() bool {
+	return len(r.rules) != 0
+}
+
 // RuleCapturesMandatory represents captures mandatory rule name
 const RuleCapturesMandatory RuleName = "captures_mandatory"
 
