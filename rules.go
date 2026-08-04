@@ -38,7 +38,7 @@ func (r Rules) Enabled(id RuleName) bool {
 
 // Empty reports whether the rules set is empty or not
 func (r Rules) Empty() bool {
-	return len(r.rules) != 0
+	return len(r.rules) == 0
 }
 
 // RuleCapturesMandatory represents captures mandatory rule name
