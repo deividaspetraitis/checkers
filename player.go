@@ -5,9 +5,22 @@ type Player int8
 
 // List of available player types
 const (
-	RedPlayer Player = iota
+	UnknownPlayer Player = iota - 1
+	RedPlayer
 	BlackPlayer
 )
+
+// Opponent returns the opponent player for the given player
+func (p Player) Opponent() Player {
+	switch p {
+	case RedPlayer:
+		return BlackPlayer
+	case BlackPlayer:
+		return RedPlayer
+	default:
+		return UnknownPlayer // Invalid player
+	}
+}
 
 // String returns string representation of the Player
 func (p Player) String() string {
