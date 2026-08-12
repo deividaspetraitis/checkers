@@ -37,3 +37,11 @@ func (p *Piece) String() string {
 		return ""
 	}()
 }
+
+// Clone creates a new instance of Piece with the same values as the original
+func (p *Piece) Clone() *Piece {
+	return &Piece{
+		Player: p.Player,
+		King:   p.King,
+	}
+}
