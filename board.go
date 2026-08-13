@@ -393,3 +393,20 @@ func (b Board) GetPiecesCount() int {
 
 	return num
 }
+
+// boardPlayerSquares collects and returns all squares occupied by player p.
+// implementation simply iterates over all the
+// player pieces on the board and computes simple moves for each piece.
+func (b Board) playerSquares(_ context.Context, p Player) []Square {
+	// implementation simply iterates over all the
+	// player pieces on the board and computes simple moves for each piece.
+	var squares []Square // player squares
+	b.ForEach(func(s Square, piece *Piece) bool {
+		if piece != nil && piece.Player == p {
+			squares = append(squares, s)
+		}
+		return true
+	})
+
+	return squares
+}

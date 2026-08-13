@@ -2,6 +2,7 @@ package checkers
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -557,6 +558,62 @@ func TestBoardCaptureMove(t *testing.T) {
 
 			if (err != nil) != tt.error {
 				t.Fatalf("Unable to capture Piece on board from expected error %v: got %v", tt.error, err)
+			}
+		})
+	}
+}
+
+func TestPlayerSquares(t *testing.T) {
+	tests := []struct {
+		name    string
+		player  Player
+		board   Board
+		squares []Square
+	}{
+		{
+			name:   "New board, R squares",
+			board:  NewBoard(),
+			player: RedPlayer,
+			squares: []Square{
+				NewSquare(0, 1),
+				NewSquare(0, 3),
+				NewSquare(0, 5),
+				NewSquare(0, 7),
+				NewSquare(1, 0),
+				NewSquare(1, 2),
+				NewSquare(1, 4),
+				NewSquare(1, 6),
+				NewSquare(2, 1),
+				NewSquare(2, 3),
+				NewSquare(2, 5),
+				NewSquare(2, 7),
+			},
+		},
+		{
+			name:   "New board, B squares",
+			board:  NewBoard(),
+			player: BlackPlayer,
+			squares: []Square{
+				NewSquare(5, 0),
+				NewSquare(5, 2),
+				NewSquare(5, 4),
+				NewSquare(5, 6),
+				NewSquare(6, 1),
+				NewSquare(6, 3),
+				NewSquare(6, 5),
+				NewSquare(6, 7),
+				NewSquare(7, 0),
+				NewSquare(7, 2),
+				NewSquare(7, 4),
+				NewSquare(7, 6),
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.board.playerSquares(context.Background(), tt.player); !slices.Equal(got, tt.squares) {
+				t.Fatalf("got boardPlayerSquares = %v, want %v", got, tt.squares)
 			}
 		})
 	}
