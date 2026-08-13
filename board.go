@@ -1,8 +1,11 @@
 package checkers
 
 import (
+	"context"
 	"fmt"
 	"strings"
+
+	"github.com/deividaspetraitis/checkers/errors"
 )
 
 const (
@@ -165,7 +168,7 @@ func (b Board) set(s Square, p *Piece) (Board, bool) {
 // Get returns a Piece located at square.
 // If the square is NOT playable or does not contains a piece
 // a nil.
-func (b Board) Get(s Square) *Piece {
+func (b Board) Get(ctx context.Context, s Square) *Piece {
 	if !b.IsSquarePlayable(s) {
 		return nil
 	}
@@ -181,9 +184,9 @@ func (b Board) Get(s Square) *Piece {
 // Note that board does not know the rules of a game and will
 // apply a move if one is available. It is a responsibility for
 // Board client to enforce higher level game rules.
-func (b Board) SimpleMove(move Move) (Board, error) {
+func (b Board) SimpleMove(ctx context.Context, move Move) (Board, error) {
 	if move.IsEmpty() {
-		return b, fmt.Errorf("move path [ %s ] is empty", move)
+		return b, errors.Newf("move path [ %s ] is empty", move)
 	}
 
 	// starting square is the first element of the move path
@@ -191,23 +194,23 @@ func (b Board) SimpleMove(move Move) (Board, error) {
 	dest := move[1]
 
 	// retrieve available simple moves
-	moves := squareSimpleMoves(b, square)
+	moves := squareSimpleMoves(ctx, b, square)
 	if moves.IsEmpty() {
-		return b, fmt.Errorf("no simple moves available for Piece at square [ %s ]", square)
+		return b, errors.Newf("no simple moves available for Piece at square [ %s ]", square)
 	}
 
 	// Simple moves must contain given move path
 	if !moves.Contains(move) {
-		return b, fmt.Errorf("move path [ %s ] is not valid simple move", move)
+		return b, errors.Newf("move path [ %s ] is not valid simple move", move)
 	}
 
 	// Copy the board
 	cp := b
 
 	// retrieve piece
-	piece := cp.Get(square)
+	piece := cp.Get(ctx, square)
 	if piece == nil {
-		return b, fmt.Errorf("board does not contain a piece for square [ %s ]", square)
+		return b, errors.Newf("board does not contain a piece for square [ %s ]", square)
 	}
 
 	// promote to a king when destination square
@@ -230,38 +233,38 @@ func (b Board) SimpleMove(move Move) (Board, error) {
 // Note that board does not know the rules of a game and will
 // apply a move if one is available. It is a responsibility for
 // Board client to enforce higher level game rules.
-func (b Board) CaptureMove(move Move) (Board, error) {
+func (b Board) CaptureMove(ctx context.Context, move Move) (Board, error) {
 	if move.IsEmpty() {
-		return b, fmt.Errorf("move path [ %s ] is empty", move)
+		return b, errors.Newf("move path [ %s ] is empty", move)
 	}
 
 	square := move[0] // starting square is the first element of the move path
 	dest := move[1]   // destination square is the second element of the move path
 
 	// retrieve available capture moves
-	moves := squareCaptureMoves(b, square)
+	moves := squareCaptureMoves(ctx, b, square)
 	if moves.IsEmpty() {
-		return b, fmt.Errorf("no capture moves available for Piece at square [ %s ]", square)
+		return b, errors.Newf("no capture moves available for piece at square [ %s ]", square)
 	}
 
 	// capture moves must contain given move path
 	if !moves.Contains(move) {
-		return b, fmt.Errorf("move path [ %s ] is not valid capture move", move)
+		return b, errors.Newf("move path [ %s ] is not valid capture move", move)
 	}
 
 	// retrieve capture target square
 	capturedSquare, ok := capturedSquare(move)
 	if !ok {
-		return b, fmt.Errorf("unable to determine captured square for move path [ %s ]", move)
+		return b, errors.Newf("unable to determine captured square for move path [ %s ]", move)
 	}
 
 	// Copy the board
 	cp := b
 
 	// retrieve piece
-	piece := cp.Get(square)
+	piece := cp.Get(ctx, square)
 	if piece == nil {
-		return b, fmt.Errorf("board does not contain a piece for square [ %s ]", square)
+		return b, errors.Newf("board does not contain a piece for square [ %s ]", square)
 	}
 
 	// promote to a king when destination square
@@ -355,7 +358,7 @@ func (b Board) String() string {
 			// just keep them as "   ".
 			// If playable and has a piece, show it.
 			if b.IsSquarePlayable(sq) {
-				if p := b.Get(sq); p != nil {
+				if p := b.Get(context.TODO(), sq); p != nil {
 					cell = fmt.Sprintf(" %s ", p) // assumes p.String() is "W"/"B"/"!"
 				}
 			}

@@ -1,8 +1,10 @@
 package checkers
 
 import (
-	"errors"
+	"context"
 	"sync"
+
+	"github.com/deividaspetraitis/checkers/errors"
 )
 
 // GameOption represents a functional option for configuring a new game instance
@@ -39,16 +41,14 @@ type Game struct {
 
 // NewGame constructs a new game instance
 func NewGame(opt ...GameOption) (*Game, error) {
-	game := &Game{}
+	game := &Game{
+		board: NewBoard(), // default board state
+		turn:  RedPlayer,  // default starting player
+	}
 
 	// apply provided options to the game instance
 	for _, o := range opt {
 		o(game)
-	}
-
-	// initialize a board if not provided via options
-	if game.board.GetPiecesCount() != PIECES {
-		game.board = NewBoard()
 	}
 
 	if game.rules.Empty() {
@@ -77,50 +77,98 @@ func (g *Game) Rules() Rules {
 	return g.rules
 }
 
-var ErrMove = errors.New("TODO")
-
-// SimpleMove performs a simple move ( non-capture move ) on the game board
-func (g *Game) SimpleMove(m Move) error {
-	src, ok := m.Source()
-	if !ok {
-		return ErrMove // TODO
+// ApplyMove attempts to apply the given move to the game board and updates the game state accordingly.
+// Error is returned if the move is invalid or cannot be applied.
+func (g *Game) ApplyMove(ctx context.Context, move Move) error {
+	moves, err := g.legalMoves(ctx, move)
+	if err != nil {
+		return errors.Wrapf(err, "the move path [ %s ] is not available", move)
 	}
 
-	// retrieve available moves for the source square
-	moves := g.Moves(src)
+	switch {
+	case moves.Simple.Contains(move):
+		return errors.Wrapf(g.SimpleMove(ctx, move), "simple move failed")
+	case moves.Capture.Contains(move):
+		return errors.Wrapf(g.CaptureMove(ctx, move), "capture move failed")
+	default:
+		return errors.Newf("the move path [ %s ] is not available", move)
+	}
+}
+
+// SimpleMove performs a simple move ( non-capture move ) on the game board
+func (g *Game) SimpleMove(ctx context.Context, m Move) error {
+	moves, err := g.legalMoves(ctx, m)
+	if err != nil {
+		return errors.Wrapf(err, "the move path [ %s ] is not available", m)
+	}
+
 	if !moves.Simple.Contains(m) {
-		return ErrMove // simple move is not available for the source square
+		return errors.Newf("the path [ %s ] is not any of available simple moves %s", m, moves.Simple)
 	}
 
 	if g.rules.Enabled(RuleCapturesMandatory) && len(moves.Capture) > 0 {
-		return ErrMove // captures are mandatory
+		return errors.New("when capture moves are available simple moves are not allowed")
 	}
 
+	return g.applyMove(ctx, m, g.board.SimpleMove)
+}
+
+// CaptureMove performs a capture move on the game board
+func (g *Game) CaptureMove(ctx context.Context, m Move) error {
+	moves, err := g.legalMoves(ctx, m)
+	if err != nil {
+		return errors.Wrapf(err, "the move path [ %s ] is not available", m)
+	}
+
+	if !moves.Capture.Contains(m) {
+		return errors.Newf("the path [ %s ] is not any of available capture moves %s", m, moves.Capture)
+	}
+
+	return g.applyMove(ctx, m, g.board.CaptureMove)
+}
+
+// legalMoves checks if the given move is available for the current game state.
+// Returns the available moves for the source square of the move.
+func (g *Game) legalMoves(ctx context.Context, move Move) (GameMoves, error) {
+	src, ok := move.Source()
+	if !ok {
+		return GameMoves{}, errors.Newf("source square %v not found", src)
+	}
+
+	piece := g.Board().Get(ctx, src)
+	if piece == nil {
+		return GameMoves{}, errors.Newf("no piece found at source square %v", src)
+	}
+
+	if piece.Player != g.Turn() {
+		return GameMoves{}, errors.Newf(
+			"piece at source square %v belongs to player %v, but it's player %v's turn",
+			src,
+			piece.Player,
+			g.Turn(),
+		)
+	}
+
+	moves := g.Moves(ctx, src)
+	if moves.Simple.IsEmpty() && moves.Capture.IsEmpty() {
+		return GameMoves{}, errors.Newf("no available moves for the given source square %v", src)
+	}
+
+	return moves, nil
+}
+
+// applyMove performs actual move operation on the game board using the provided move function and updates the game state accordingly
+func (g *Game) applyMove(ctx context.Context, m Move, moveFunc func(ctx context.Context, move Move) (Board, error)) error {
 	// perform the move and update the board state
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	b, err := g.board.SimpleMove(m)
+	b, err := moveFunc(ctx, m)
 	if err != nil {
 		return err
 	}
 
-	g.board = b
-
-	return nil
-}
-
-// CaptureMove performs a capture move on the game board
-func (g *Game) CaptureMove(m Move) error {
-	src, ok := m.Source()
-	if !ok {
-		return ErrMove // TODO
-	}
-
-	// retrieve available moves for the source square
-	moves := g.Moves(src)
-	if !moves.Capture.Contains(m) {
-		return ErrMove // given move is not available
-	}
+	g.board = b                // update the board state after the move
+	g.turn = g.turn.Opponent() // switch turn to the opponent player
 
 	return nil
 }
@@ -149,20 +197,20 @@ func (gm GameMoves) Contains(m Move) bool {
 // When captures are enforced and are available for any square for current player
 // then only capture moves are returned ( simple moves will be empty ) otherwise
 // all available moves are returned for given square.
-func (g *Game) Moves(s Square) GameMoves {
+func (g *Game) Moves(ctx context.Context, s Square) GameMoves {
 	// captures are not mandatory thus
 	// we can return all available moves for the square
 	if !g.rules.Enabled(RuleCapturesMandatory) {
 		return NewGameMoves(
-			squareSimpleMoves(g.board, s),
-			squareCaptureMoves(g.board, s),
+			squareSimpleMoves(ctx, g.board, s),
+			squareCaptureMoves(ctx, g.board, s),
 		)
 	}
 
 	// given that captures are mandatory retrieve all possible capture
 	// moves for all player squares to enforce the rule if any capture
 	// moves are available
-	availableCaptures := boardCaptureMoves(g.board, g.turn)
+	availableCaptures := boardCaptureMoves(ctx, g.board, g.turn)
 	if len(availableCaptures) != 0 {
 		return NewGameMoves(
 			nil, // simple moves are not available when captures are mandatory
@@ -171,5 +219,5 @@ func (g *Game) Moves(s Square) GameMoves {
 	}
 
 	// no capture moves available, return simple moves for the square
-	return NewGameMoves(squareSimpleMoves(g.board, s), nil)
+	return NewGameMoves(squareSimpleMoves(ctx, g.board, s), nil)
 }

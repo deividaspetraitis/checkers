@@ -1,6 +1,7 @@
 package checkers
 
 import (
+	"context"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -133,7 +134,7 @@ func TestSurroundingSquares(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, got := surroundingSquares(tt.board, tt.square); !cmp.Equal(got, tt.want) {
+			if _, got := surroundingSquares(context.TODO(), tt.board, tt.square); !cmp.Equal(got, tt.want) {
 				t.Fatalf("got surrounding squares = %v, want %v", got, tt.want)
 			}
 		})
@@ -266,7 +267,7 @@ func TestSquareSimpleMoves(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			board, square := tt.setup()
-			if got := squareSimpleMoves(board, square); !cmp.Equal(got, tt.want, cmpOptSquare) {
+			if got := squareSimpleMoves(context.TODO(), board, square); !cmp.Equal(got, tt.want, cmpOptSquare) {
 				t.Fatalf("got squares = %v, want %v", got, tt.want)
 			}
 		})
@@ -402,7 +403,7 @@ func TestSquareCaptureMoves(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			board, square := tt.setup()
-			if got := squareCaptureMoves(board, square); !cmp.Equal(got, tt.want, cmpOptSquare) {
+			if got := squareCaptureMoves(context.TODO(), board, square); !cmp.Equal(got, tt.want, cmpOptSquare) {
 				t.Fatalf("got squares = %v, want %v", got, tt.want)
 			}
 		})
@@ -470,7 +471,7 @@ func TestBoardCaptureMoves(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := boardCaptureMoves(tt.board, tt.player); !cmp.Equal(got, tt.want, cmpOptSquare) {
+			if got := boardCaptureMoves(context.TODO(), tt.board, tt.player); !cmp.Equal(got, tt.want, cmpOptSquare) {
 				t.Fatalf("got moves = %v, want %v", got, tt.want)
 			}
 		})

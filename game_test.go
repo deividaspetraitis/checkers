@@ -1,6 +1,7 @@
 package checkers
 
 import (
+	"context"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -153,7 +154,7 @@ func TestGameSimpleMove(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := tt.game.SimpleMove(tt.move)
+			err := tt.game.SimpleMove(context.TODO(), tt.move)
 			if (err != nil) != tt.error {
 				t.Errorf("Game.SimpleMove(%v) error = %v, want error: %v", tt.move, err, tt.error)
 			}
@@ -250,7 +251,7 @@ func TestGameMoves(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.game.Moves(tt.square); !cmp.Equal(got, tt.moves) {
+			if got := tt.game.Moves(context.TODO(), tt.square); !cmp.Equal(got, tt.moves) {
 				t.Errorf("Game.Moves(%v) = %v, want %v", tt.square, got, tt.moves)
 			}
 		})

@@ -1,6 +1,7 @@
 package checkers
 
 import (
+	"context"
 	"slices"
 )
 
@@ -78,8 +79,8 @@ func promoteToKing(piece *Piece, destination Square) bool {
 //
 // `!` indicates all diagonally adjacent squares for piece B
 // and backward while a regular piece could move forward only.
-func surroundingSquares(board Board, square Square) (*Piece, []Square) {
-	piece := board.Get(square)
+func surroundingSquares(ctx context.Context, board Board, square Square) (*Piece, []Square) {
+	piece := board.Get(ctx, square)
 	if piece == nil {
 		return nil, nil // TODO
 	}
@@ -214,16 +215,16 @@ func (s Moves) IsEmpty() bool {
 // located at (1,1) and its possible end positions on the board. Note
 // that example is based on the king type piece that can move both forward
 // and backward while a regular piece could move forward only.
-func squareSimpleMoves(b Board, player Square) Moves {
+func squareSimpleMoves(ctx context.Context, b Board, player Square) Moves {
 	// squares is a list of diagonally adjacent squares
-	_, squares := surroundingSquares(b, player)
+	_, squares := surroundingSquares(ctx, b, player)
 
 	// - A square must be not occupied nor by own or opponent piece
 	// For example a piece located at (1, 0) based on the starting position
 	// will produce a square located at (2, 1) that is occupied by own piece
 	squares = slices.Collect(func(yield func(Square) bool) {
 		for _, s := range squares {
-			if p := b.Get(s); p != nil {
+			if p := b.Get(ctx, s); p != nil {
 				continue
 			}
 
@@ -280,10 +281,10 @@ func squareSimpleMoves(b Board, player Square) Moves {
 //
 // Above example demonstrates moves for king type piece that can move both forward/backward
 // while regular piece is allowed to move only forward.
-func squareCaptureMoves(b Board, player Square) Moves {
+func squareCaptureMoves(ctx context.Context, b Board, player Square) Moves {
 	// squares is a list of valid diagonally adjacent squares next to the given square.
 	// Based on the doc example given the square B at (4,1) squares would be (5,2) and (3,2)
-	piece, squares := surroundingSquares(b, player)
+	piece, squares := surroundingSquares(ctx, b, player)
 	if piece == nil {
 		return nil // early return, nothing to do
 	}
@@ -292,7 +293,7 @@ func squareCaptureMoves(b Board, player Square) Moves {
 	// Results in squares that are occupied only by opponent's pieces
 	squares = slices.Collect(func(yield func(Square) bool) {
 		for _, s := range squares {
-			if p := b.Get(s); p == nil || piece.Player == p.Player {
+			if p := b.Get(ctx, s); p == nil || piece.Player == p.Player {
 				continue
 			}
 
@@ -339,7 +340,7 @@ func squareCaptureMoves(b Board, player Square) Moves {
 			continue // landing square must be a playable square
 		}
 
-		if b.Get(destination) != nil {
+		if b.Get(ctx, destination) != nil {
 			continue // landing square is occupied
 		}
 
@@ -351,7 +352,7 @@ func squareCaptureMoves(b Board, player Square) Moves {
 }
 
 // boardCaptureMoves computes a list of available capture moves for all pieces of the given player on the board
-func boardCaptureMoves(b Board, p Player) Moves {
+func boardCaptureMoves(ctx context.Context, b Board, p Player) Moves {
 	// implementation simply iterates over all the
 	// player pieces on the board and computes capture moves for each piece.
 	// Note: there may be more efficient implementations such as tracking
@@ -367,7 +368,7 @@ func boardCaptureMoves(b Board, p Player) Moves {
 	// compute capture moves for each player's piece
 	var captures Moves
 	for _, s := range squares {
-		captures = append(captures, squareCaptureMoves(b, s)...)
+		captures = append(captures, squareCaptureMoves(ctx, b, s)...)
 	}
 
 	return captures

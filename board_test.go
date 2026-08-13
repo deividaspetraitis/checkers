@@ -1,6 +1,7 @@
 package checkers
 
 import (
+	"context"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -271,7 +272,7 @@ func TestBoardGet(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if ok := tt.board.Get(tt.square); (ok != nil) != tt.ok {
+			if ok := tt.board.Get(context.TODO(), tt.square); (ok != nil) != tt.ok {
 				t.Fatalf("Unable to get Piece from board at [%d,%d], expected %v: got %v", tt.square.Row, tt.square.Column, tt.ok, ok)
 			}
 		})
@@ -394,7 +395,7 @@ func TestBoardSimpleMove(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := tt.startBoard.SimpleMove(tt.move)
+			got, err := tt.startBoard.SimpleMove(context.TODO(), tt.move)
 			if !cmp.Equal(got, tt.endBoard, cmpOptBoard) {
 				t.Fatalf("Unable to move Piece on board, expected board state:\n %v, got:\n %v", tt.endBoard, got)
 			}
@@ -549,7 +550,7 @@ func TestBoardCaptureMove(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := tt.startBoard.CaptureMove(tt.move)
+			got, err := tt.startBoard.CaptureMove(context.TODO(), tt.move)
 			if !cmp.Equal(got, tt.endBoard, cmpOptBoard) {
 				t.Fatalf("Unable to capture Piece on board, start board:\n%v\nexpected board state:\n%v\ngot:\n%v\n%v", tt.startBoard, tt.endBoard, got, err)
 			}
