@@ -351,12 +351,10 @@ func squareCaptureMoves(ctx context.Context, b Board, player Square) Moves {
 	return moves
 }
 
-// boardCaptureMoves computes a list of available capture moves for all pieces of the given player on the board
-func boardCaptureMoves(ctx context.Context, b Board, p Player) Moves {
+func boardCollectMoves(ctx context.Context, b Board, p Player, collectSquareMoves func(ctx context.Context, b Board, player Square) Moves) Moves {
 	// implementation simply iterates over all the
-	// player pieces on the board and computes capture moves for each piece.
+	// player pieces on the board and computes moves for each piece.
 	// Note: there may be more efficient implementations such as tracking
-	// last moved piece path and deriving capture moves based on that path
 	var squares []Square // player squares
 	b.ForEach(func(s Square, piece *Piece) bool {
 		if piece != nil && piece.Player == p {
@@ -365,13 +363,23 @@ func boardCaptureMoves(ctx context.Context, b Board, p Player) Moves {
 		return true
 	})
 
-	// compute capture moves for each player's piece
-	var captures Moves
+	// compute moves moves for each player's piece
+	var moves Moves
 	for _, s := range squares {
-		captures = append(captures, squareCaptureMoves(ctx, b, s)...)
+		moves = append(moves, collectSquareMoves(ctx, b, s)...)
 	}
 
-	return captures
+	return moves
+}
+
+// boardCaptureMoves computes a list of available simple moves for all pieces of the given player on the board
+func boardSimpleMoves(ctx context.Context, b Board, p Player) Moves {
+	return boardCollectMoves(ctx, b, p, squareSimpleMoves)
+}
+
+// boardCaptureMoves computes a list of available capture moves for all pieces of the given player on the board
+func boardCaptureMoves(ctx context.Context, b Board, p Player) Moves {
+	return boardCollectMoves(ctx, b, p, squareCaptureMoves)
 }
 
 // capturedSquare derives capture target square from the given move path.
