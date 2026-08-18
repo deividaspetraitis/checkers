@@ -34,6 +34,40 @@ func TestGameSimpleMove(t *testing.T) {
 			//   |---|---|---|---|---|---|---|---|
 			//     0   1   2   3   4   5   6   7
 			//    ! - pieces destination squares for the moves
+			name: "Attempt to simple move when captures are not mandatory but available",
+			game: func() *Game {
+				rules := NewRules(NewRuleIsCapturesMandatory(false))
+				board := NewBoard()
+				board[2][3], board[4][5] = nil, board[2][3] // set up a capture at (4,5)
+				return &Game{
+					board: board,
+					rules: rules,
+					turn:  BlackPlayer, // Dark color starts
+				}
+			}(),
+			move:  Move{{5, 2}, {4, 1}},
+			error: false,
+		},
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   | W |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 | W |   | W |   | W |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   | W |   |   |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   | ! |   | ! |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   | W |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   | B |   | B |   | B |   | B |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			//    ! - pieces destination squares for the moves
 			name: "Attempt to simple move when captures are mandatory",
 			game: func() *Game {
 				rules := NewRules(NewRuleIsCapturesMandatory(true))
@@ -150,6 +184,38 @@ func TestGameSimpleMove(t *testing.T) {
 			move:  Move{{2, 3}, {3, 1}},
 			error: true,
 		},
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   | W |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 | W |   | W |   | W |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   | W |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   | B |   | B |   | B |   | B |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			//    ! - piece to move
+			name: "Attempt simple move on finished game",
+			game: func() *Game {
+				return &Game{
+					board:  NewBoard(),
+					rules:  NewRules(NewRuleIsCapturesMandatory(true)),
+					status: GameStatusFinished,
+					turn:   RedPlayer, // Red color starts
+				}
+			}(),
+			move:  Move{{2, 1}, {3, 0}},
+			error: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -157,6 +223,128 @@ func TestGameSimpleMove(t *testing.T) {
 			err := tt.game.SimpleMove(context.TODO(), tt.move)
 			if (err != nil) != tt.error {
 				t.Errorf("Game.SimpleMove(%v) error = %v, want error: %v", tt.move, err, tt.error)
+			}
+		})
+	}
+}
+
+func TestGameCaptureMove(t *testing.T) {
+	tests := []struct {
+		name  string
+		game  *Game
+		move  Move
+		error bool
+	}{
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   | W |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 | W |   | W |   | W |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   | W |   |   |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   | ! |   | ! |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   | W |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   | B |   | B |   | B |   | B |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			//    ! - pieces destination squares for the moves
+			name: "Attempt capture move when simple are available but not mandatory",
+			game: func() *Game {
+				rules := NewRules(NewRuleIsCapturesMandatory(false))
+				board := NewBoard()
+				board[2][3], board[4][5] = nil, board[2][3] // set up a capture at (4,5)
+				return &Game{
+					board: board,
+					rules: rules,
+					turn:  BlackPlayer, // Dark color starts
+				}
+			}(),
+			move:  Move{{5, 4}, {3, 6}},
+			error: false,
+		},
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   | W |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 | W |   | W |   | W |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   | W |   |   |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   |   |   | ! |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   | W |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   | B |   | B |   | B |   | B |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			//    ! - destination square for the capture move
+			name: "Attempt to simple move as capture move",
+			game: func() *Game {
+				rules := NewRules(NewRuleIsCapturesMandatory(false))
+				board := NewBoard()
+				board[2][3], board[4][5] = nil, board[2][3] // set up a capture at (4,5)
+				return &Game{
+					board: board,
+					rules: rules,
+					turn:  BlackPlayer, // Dark color starts
+				}
+			}(),
+			move:  Move{{5, 6}, {4, 7}},
+			error: true,
+		},
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   | W |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 | W |   | W |   | W |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   | W |   |   |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   | ! |   | ! |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   | W |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   | B |   | B |   | B |   | B |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			//    ! - pieces destination squares for the moves
+			name: "Attempt capture move on finished game",
+			game: func() *Game {
+				rules := NewRules(NewRuleIsCapturesMandatory(false))
+				board := NewBoard()
+				board[2][3], board[4][5] = nil, board[2][3] // set up a capture at (4,5)
+				return &Game{
+					board:  board,
+					rules:  rules,
+					turn:   BlackPlayer, // Dark color starts
+					status: GameStatusFinished,
+				}
+			}(),
+			move:  Move{{5, 4}, {3, 6}},
+			error: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.game.CaptureMove(context.TODO(), tt.move)
+			if (err != nil) != tt.error {
+				t.Errorf("Game.Capture(%v) error = %v, want error: %v", tt.move, err, tt.error)
 			}
 		})
 	}

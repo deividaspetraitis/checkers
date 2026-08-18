@@ -31,19 +31,38 @@ func WithStartingPlayer(p Player) GameOption {
 	}
 }
 
+// WithGameStatus sets the status of the game instance
+func WithStatus(status GameStatus) GameOption {
+	return func(g *Game) {
+		g.status = status
+	}
+}
+
+// GameStatus represents the current status of the game
+type GameStatus string
+
+const (
+	// GameStatusInProgress indicates that the game is currently in progress
+	GameStatusInProgress GameStatus = "in_progress"
+	// GameStatusFinished indicates that the game has finished
+	GameStatusFinished GameStatus = "finished"
+)
+
 // Game represents a checkers game instance
 type Game struct {
-	board Board        // game board
-	rules Rules        // game rules
-	turn  Player       // current player turn in game
-	mu    sync.RWMutex // guards game state
+	board  Board        // game board
+	rules  Rules        // game rules
+	turn   Player       // current player turn in game
+	status GameStatus   // current game status
+	mu     sync.RWMutex // guards game state
 }
 
 // NewGame constructs a new game instance
 func NewGame(opt ...GameOption) (*Game, error) {
 	game := &Game{
-		board: NewBoard(), // default board state
-		turn:  RedPlayer,  // default starting player
+		board:  NewBoard(),           // default board state
+		turn:   RedPlayer,            // default starting player
+		status: GameStatusInProgress, // default game status
 	}
 
 	// apply provided options to the game instance
@@ -77,6 +96,11 @@ func (g *Game) Rules() Rules {
 	return g.rules
 }
 
+// Status returns current game status
+func (g *Game) Status() GameStatus {
+	return g.status
+}
+
 // ApplyMove attempts to apply the given move to the game board and updates the game state accordingly.
 // Error is returned if the move is invalid or cannot be applied.
 func (g *Game) ApplyMove(ctx context.Context, move Move) error {
@@ -97,6 +121,10 @@ func (g *Game) ApplyMove(ctx context.Context, move Move) error {
 
 // SimpleMove performs a simple move ( non-capture move ) on the game board
 func (g *Game) SimpleMove(ctx context.Context, m Move) error {
+	if g.status == GameStatusFinished {
+		return errors.New("the game is finished, no moves can be applied")
+	}
+
 	moves, err := g.legalMoves(ctx, m)
 	if err != nil {
 		return errors.Wrapf(err, "the move path [ %s ] is not available", m)
@@ -115,6 +143,10 @@ func (g *Game) SimpleMove(ctx context.Context, m Move) error {
 
 // CaptureMove performs a capture move on the game board
 func (g *Game) CaptureMove(ctx context.Context, m Move) error {
+	if g.status == GameStatusFinished {
+		return errors.New("the game is finished, no moves can be applied")
+	}
+
 	moves, err := g.legalMoves(ctx, m)
 	if err != nil {
 		return errors.Wrapf(err, "the move path [ %s ] is not available", m)
