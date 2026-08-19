@@ -2,15 +2,22 @@ package checkers
 
 // NewPiece constructs and returns new instance of Piece
 // with provided values
-func NewPiece(player Player, isKing bool) *Piece {
+func NewPiece(player Player, k king) *Piece {
 	return &Piece{
 		Player: player,
-		King:   king(isKing),
+		King:   k,
 	}
 }
 
 // king type represents whether the piece is a king or not
 type king bool
+
+const (
+	// NotKing represents a non-king piece
+	NotKing king = false
+	// IsKing represents a king piece
+	IsKing king = true
+)
 
 // Index is helper method for computing an int value for the King type
 // where 0 represents non-king piece and 1 represents king piece

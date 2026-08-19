@@ -65,7 +65,7 @@ func NewBoard() Board {
 
 		if s.Row <= 2 {
 			var ok bool
-			board, ok = board.set(s, NewPiece(RedPlayer, false))
+			board, ok = board.set(s, NewPiece(RedPlayer, NotKing))
 			if !ok {
 				panic(fmt.Sprintf("Unable to initialize board with piece at square %v for Red Player", s))
 			}
@@ -73,7 +73,7 @@ func NewBoard() Board {
 
 		if s.Row >= 5 {
 			var ok bool
-			board, ok = board.set(s, NewPiece(BlackPlayer, false))
+			board, ok = board.set(s, NewPiece(BlackPlayer, NotKing))
 			if !ok {
 				panic(fmt.Sprintf("Unable to initialize board with piece at square %v for Black Player", s))
 			}
@@ -216,7 +216,7 @@ func (b Board) SimpleMove(ctx context.Context, move Move) (Board, error) {
 	// promote to a king when destination square
 	// lands on last the row on the opposite side of a board
 	if promoteToKing(piece, dest) {
-		piece = NewPiece(piece.Player, true)
+		piece = NewPiece(piece.Player, IsKing)
 	}
 
 	// swap piece from source to destination square
@@ -270,7 +270,7 @@ func (b Board) CaptureMove(ctx context.Context, move Move) (Board, error) {
 	// promote to a king when destination square
 	// lands on last the row on the opposite side of a board
 	if promoteToKing(piece, dest) {
-		piece = NewPiece(piece.Player, true)
+		piece = NewPiece(piece.Player, IsKing)
 	}
 
 	// swap piece from source to destination square

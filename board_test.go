@@ -37,58 +37,58 @@ func TestNewBoard(t *testing.T) {
 
 	// Red Player Pieces
 	board[0][0] = nil
-	board[0][1] = NewPiece(RedPlayer, false)
+	board[0][1] = NewPiece(RedPlayer, NotKing)
 	board[0][2] = nil
-	board[0][3] = NewPiece(RedPlayer, false)
+	board[0][3] = NewPiece(RedPlayer, NotKing)
 	board[0][4] = nil
-	board[0][5] = NewPiece(RedPlayer, false)
+	board[0][5] = NewPiece(RedPlayer, NotKing)
 	board[0][6] = nil
-	board[0][7] = NewPiece(RedPlayer, false)
+	board[0][7] = NewPiece(RedPlayer, NotKing)
 
-	board[1][0] = NewPiece(RedPlayer, false)
+	board[1][0] = NewPiece(RedPlayer, NotKing)
 	board[1][1] = nil
-	board[1][2] = NewPiece(RedPlayer, false)
+	board[1][2] = NewPiece(RedPlayer, NotKing)
 	board[1][3] = nil
-	board[1][4] = NewPiece(RedPlayer, false)
+	board[1][4] = NewPiece(RedPlayer, NotKing)
 	board[1][5] = nil
-	board[1][6] = NewPiece(RedPlayer, false)
+	board[1][6] = NewPiece(RedPlayer, NotKing)
 	board[1][7] = nil
 
 	board[2][0] = nil
-	board[2][1] = NewPiece(RedPlayer, false)
+	board[2][1] = NewPiece(RedPlayer, NotKing)
 	board[2][2] = nil
-	board[2][3] = NewPiece(RedPlayer, false)
+	board[2][3] = NewPiece(RedPlayer, NotKing)
 	board[2][4] = nil
-	board[2][5] = NewPiece(RedPlayer, false)
+	board[2][5] = NewPiece(RedPlayer, NotKing)
 	board[2][6] = nil
-	board[2][7] = NewPiece(RedPlayer, false)
+	board[2][7] = NewPiece(RedPlayer, NotKing)
 
 	// Black Player Pieces
-	board[5][0] = NewPiece(BlackPlayer, false)
+	board[5][0] = NewPiece(BlackPlayer, NotKing)
 	board[5][1] = nil
-	board[5][2] = NewPiece(BlackPlayer, false)
+	board[5][2] = NewPiece(BlackPlayer, NotKing)
 	board[5][3] = nil
-	board[5][4] = NewPiece(BlackPlayer, false)
+	board[5][4] = NewPiece(BlackPlayer, NotKing)
 	board[5][5] = nil
-	board[5][6] = NewPiece(BlackPlayer, false)
+	board[5][6] = NewPiece(BlackPlayer, NotKing)
 	board[5][7] = nil
 
 	board[6][0] = nil
-	board[6][1] = NewPiece(BlackPlayer, false)
+	board[6][1] = NewPiece(BlackPlayer, NotKing)
 	board[6][2] = nil
-	board[6][3] = NewPiece(BlackPlayer, false)
+	board[6][3] = NewPiece(BlackPlayer, NotKing)
 	board[6][4] = nil
-	board[6][5] = NewPiece(BlackPlayer, false)
+	board[6][5] = NewPiece(BlackPlayer, NotKing)
 	board[6][6] = nil
-	board[6][7] = NewPiece(BlackPlayer, false)
+	board[6][7] = NewPiece(BlackPlayer, NotKing)
 
-	board[7][0] = NewPiece(BlackPlayer, false)
+	board[7][0] = NewPiece(BlackPlayer, NotKing)
 	board[7][1] = nil
-	board[7][2] = NewPiece(BlackPlayer, false)
+	board[7][2] = NewPiece(BlackPlayer, NotKing)
 	board[7][3] = nil
-	board[7][4] = NewPiece(BlackPlayer, false)
+	board[7][4] = NewPiece(BlackPlayer, NotKing)
 	board[7][5] = nil
-	board[7][6] = NewPiece(BlackPlayer, false)
+	board[7][6] = NewPiece(BlackPlayer, NotKing)
 	board[7][7] = nil
 
 	if got := NewBoard(); !cmp.Equal(got, board, cmpOptBoard) {
@@ -385,8 +385,8 @@ func TestBoardSimpleMove(t *testing.T) {
 			}(),
 			endBoard: func() Board {
 				b := NewBoard()
-				b[0][3] = NewPiece(BlackPlayer, true) // promote
-				b[5][4], b[1][4] = nil, nil           // free previous squares
+				b[0][3] = NewPiece(BlackPlayer, IsKing) // promote
+				b[5][4], b[1][4] = nil, nil             // free previous squares
 				return b
 			}(),
 			move:  Move{{1, 4}, {0, 3}},
@@ -515,9 +515,9 @@ func TestBoardCaptureMove(t *testing.T) {
 			}(),
 			endBoard: func() Board {
 				b := NewBoard()
-				b[2][1], b[5][2] = nil, nil         // free Red squares
-				b[6][3] = nil                       // omit captured piece
-				b[7][4] = NewPiece(RedPlayer, true) // promote to king
+				b[2][1], b[5][2] = nil, nil           // free Red squares
+				b[6][3] = nil                         // omit captured piece
+				b[7][4] = NewPiece(RedPlayer, IsKing) // promote to king
 				return b
 			}(),
 			move:  Move{{5, 2}, {7, 4}},

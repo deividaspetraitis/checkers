@@ -16,49 +16,49 @@ func TestPromoteToKing(t *testing.T) {
 	}{
 		{
 			name:        "Black player's regular piece at its side of the board on the first row",
-			piece:       NewPiece(BlackPlayer, false),
+			piece:       NewPiece(BlackPlayer, NotKing),
 			destination: NewSquare(7, 0),
 			want:        false,
 		},
 		{
 			name:        "Black player's regular piece at its side of the board on the second row",
-			piece:       NewPiece(BlackPlayer, false),
+			piece:       NewPiece(BlackPlayer, NotKing),
 			destination: NewSquare(6, 3),
 			want:        false,
 		},
 		{
 			name:        "Black player's regular piece at opponents side of the board on the second row",
-			piece:       NewPiece(BlackPlayer, false),
+			piece:       NewPiece(BlackPlayer, NotKing),
 			destination: NewSquare(1, 4),
 			want:        false,
 		},
 		{
 			name:        "Black player's regular piece at opponents side of the board on the first row",
-			piece:       NewPiece(BlackPlayer, false),
+			piece:       NewPiece(BlackPlayer, NotKing),
 			destination: NewSquare(0, 5),
 			want:        true,
 		},
 		{
 			name:        "Red player's regular piece at its side of the board on the first row",
-			piece:       NewPiece(RedPlayer, false),
+			piece:       NewPiece(RedPlayer, NotKing),
 			destination: NewSquare(0, 1),
 			want:        false,
 		},
 		{
 			name:        "Red player's regular piece at its side of the board on the second row",
-			piece:       NewPiece(RedPlayer, false),
+			piece:       NewPiece(RedPlayer, NotKing),
 			destination: NewSquare(1, 0),
 			want:        false,
 		},
 		{
 			name:        "Red player's regular piece at opponents side of the board on the second row",
-			piece:       NewPiece(RedPlayer, false),
+			piece:       NewPiece(RedPlayer, NotKing),
 			destination: NewSquare(6, 3),
 			want:        false,
 		},
 		{
 			name:        "Red player's regular piece at opponents side of the board on the first row",
-			piece:       NewPiece(RedPlayer, false),
+			piece:       NewPiece(RedPlayer, NotKing),
 			destination: NewSquare(7, 6),
 			want:        true,
 		},
@@ -95,7 +95,7 @@ func TestSurroundingSquares(t *testing.T) {
 			name: "Red player's king piece at (2, 7)",
 			board: func() Board {
 				b := NewBoard()
-				b[2][7] = NewPiece(RedPlayer, true)
+				b[2][7] = NewPiece(RedPlayer, IsKing)
 				return b
 			}(),
 			square: NewSquare(2, 7),
@@ -119,7 +119,7 @@ func TestSurroundingSquares(t *testing.T) {
 			name: "Black player's king piece at (6, 3)",
 			board: func() Board {
 				b := NewBoard()
-				b[6][3] = NewPiece(BlackPlayer, true)
+				b[6][3] = NewPiece(BlackPlayer, IsKing)
 				return b
 			}(),
 			square: NewSquare(6, 3),
@@ -197,7 +197,7 @@ func TestSquareSimpleMoves(t *testing.T) {
 				square := NewSquare(2, 7)
 
 				var ok bool
-				board, ok = board.set(square, NewPiece(RedPlayer, true))
+				board, ok = board.set(square, NewPiece(RedPlayer, IsKing))
 				if !ok {
 					t.Fatalf("unable to place a piece on board")
 				}
@@ -217,7 +217,7 @@ func TestSquareSimpleMoves(t *testing.T) {
 
 				// move piece from (5, 2) to (4, 1) and promote to a king
 				board[5][2] = nil
-				board[4][1] = NewPiece(BlackPlayer, true)
+				board[4][1] = NewPiece(BlackPlayer, IsKing)
 
 				return board, NewSquare(4, 1)
 			},
@@ -242,8 +242,8 @@ func TestSquareSimpleMoves(t *testing.T) {
 				board := *new(Board) // empty
 
 				// black player's king
-				board[4][3] = NewPiece(BlackPlayer, true)
-				board[5][2] = NewPiece(RedPlayer, true)
+				board[4][3] = NewPiece(BlackPlayer, IsKing)
+				board[5][2] = NewPiece(RedPlayer, IsKing)
 
 				return board, NewSquare(4, 3)
 			},
@@ -304,11 +304,11 @@ func TestSquareCaptureMoves(t *testing.T) {
 			setup: func() (Board, Square) {
 				board := *new(Board) // empty
 
-				board[3][2] = NewPiece(RedPlayer, false)
-				board[3][4] = NewPiece(RedPlayer, false)
-				board[4][3] = NewPiece(BlackPlayer, true)
-				board[5][2] = NewPiece(RedPlayer, false)
-				board[5][4] = NewPiece(RedPlayer, false)
+				board[3][2] = NewPiece(RedPlayer, NotKing)
+				board[3][4] = NewPiece(RedPlayer, NotKing)
+				board[4][3] = NewPiece(BlackPlayer, IsKing)
+				board[5][2] = NewPiece(RedPlayer, NotKing)
+				board[5][4] = NewPiece(RedPlayer, NotKing)
 
 				return board, NewSquare(4, 3)
 			},
@@ -346,10 +346,10 @@ func TestSquareCaptureMoves(t *testing.T) {
 			setup: func() (Board, Square) {
 				board := *new(Board) // empty
 
-				board[0][1] = NewPiece(RedPlayer, false)   // out of bounds
-				board[0][3] = NewPiece(BlackPlayer, false) // out of bounds
-				board[1][2] = NewPiece(BlackPlayer, true)  // it's a king
-				board[2][1] = NewPiece(RedPlayer, false)   // only this can be captured
+				board[0][1] = NewPiece(RedPlayer, NotKing)   // out of bounds
+				board[0][3] = NewPiece(BlackPlayer, NotKing) // out of bounds
+				board[1][2] = NewPiece(BlackPlayer, IsKing)  // it's a king
+				board[2][1] = NewPiece(RedPlayer, NotKing)   // only this can be captured
 
 				return board, NewSquare(1, 2)
 			},
@@ -384,9 +384,9 @@ func TestSquareCaptureMoves(t *testing.T) {
 			setup: func() (Board, Square) {
 				board := *new(Board) // empty
 
-				board[1][4] = NewPiece(RedPlayer, false)
-				board[3][4] = NewPiece(RedPlayer, false)
-				board[4][3] = NewPiece(BlackPlayer, true)
+				board[1][4] = NewPiece(RedPlayer, NotKing)
+				board[3][4] = NewPiece(RedPlayer, NotKing)
+				board[4][3] = NewPiece(BlackPlayer, IsKing)
 
 				return board, NewSquare(4, 3)
 			},
