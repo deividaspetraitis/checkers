@@ -352,16 +352,7 @@ func squareCaptureMoves(ctx context.Context, b Board, player Square) Moves {
 }
 
 func boardCollectMoves(ctx context.Context, b Board, p Player, collectSquareMoves func(ctx context.Context, b Board, player Square) Moves) Moves {
-	// implementation simply iterates over all the
-	// player pieces on the board and computes moves for each piece.
-	// Note: there may be more efficient implementations such as tracking
-	var squares []Square // player squares
-	b.ForEach(func(s Square, piece *Piece) bool {
-		if piece != nil && piece.Player == p {
-			squares = append(squares, s)
-		}
-		return true
-	})
+	squares := b.playerSquares(ctx, p)
 
 	// compute moves moves for each player's piece
 	var moves Moves

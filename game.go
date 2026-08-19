@@ -199,10 +199,28 @@ func (g *Game) applyMove(ctx context.Context, m Move, moveFunc func(ctx context.
 		return err
 	}
 
-	g.board = b                // update the board state after the move
-	g.turn = g.turn.Opponent() // switch turn to the opponent player
+	g.board = b                              // update the board state after the move
+	g.turn = g.turn.Opponent()               // switch turn to the opponent player
+	g.status = g.determineGameStatus(ctx, b) // update the game status after the move
 
 	return nil
+}
+
+// determineGameStatus checks the current game board state and determines whether the game is still in progress or has finished
+// The game is considered finished if either player has no pieces left on the board or if any of the players has no available moves
+// (both simple and capture).
+func (g *Game) determineGameStatus(ctx context.Context, b Board) GameStatus {
+	for _, player := range []Player{RedPlayer, BlackPlayer} {
+		if b.playerSquares(ctx, player).IsEmpty() {
+			return GameStatusFinished
+		}
+
+		if boardSimpleMoves(ctx, b, player).IsEmpty() && boardCaptureMoves(ctx, b, player).IsEmpty() {
+			return GameStatusFinished
+		}
+	}
+
+	return GameStatusInProgress
 }
 
 // GameMoves represents available move types

@@ -19,3 +19,11 @@ type Square struct {
 func (s Square) String() string {
 	return fmt.Sprintf("%d.%d", s.Row, s.Column)
 }
+
+// Squares represents a list of squares
+type Squares []Square
+
+// IsEmpty checks whether the list of squares is empty
+func (s Squares) IsEmpty() bool {
+	return len(s) == 0
+}
