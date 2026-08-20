@@ -46,13 +46,15 @@ func WithStatus(status GameStatus) GameOption {
 }
 
 // GameStatus represents the current status of the game
-type GameStatus string
+type GameStatus int8
 
 const (
+	// GameStatusUnknown indicates that the game is not know status state
+	GameStatusUnknown GameStatus = iota
 	// GameStatusInProgress indicates that the game is currently in progress
-	GameStatusInProgress GameStatus = "in_progress"
+	GameStatusInProgress
 	// GameStatusFinished indicates that the game has finished
-	GameStatusFinished GameStatus = "finished"
+	GameStatusFinished
 )
 
 // Game represents a checkers game instance
