@@ -7,7 +7,8 @@ import (
 
 // moveRowDeltas describes available row movements
 // for each player and piece type.
-var moveRowDeltas = [2][2][]int{
+var moveRowDeltas = [3][3][]int{
+	UnknownPlayer: {}, // no moves for unknown player
 	RedPlayer: {
 		{+1},     // non king piece moves forward only
 		{+1, -1}, // king piece can move both forward and backward

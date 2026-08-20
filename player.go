@@ -5,7 +5,7 @@ type Player int8
 
 // List of available player types
 const (
-	UnknownPlayer Player = iota - 1
+	UnknownPlayer Player = iota
 	RedPlayer
 	BlackPlayer
 )
