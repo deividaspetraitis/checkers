@@ -31,7 +31,14 @@ func WithStartingPlayer(p Player) GameOption {
 	}
 }
 
-// WithGameStatus sets the status of the game instance
+// WithWinner sets the winner of the game instance
+func WithWinner(p Player) GameOption {
+	return func(g *Game) {
+		g.winner = p
+	}
+}
+
+// WithStatus sets the status of the game instance
 func WithStatus(status GameStatus) GameOption {
 	return func(g *Game) {
 		g.status = status
@@ -53,6 +60,7 @@ type Game struct {
 	board  Board        // game board
 	rules  Rules        // game rules
 	turn   Player       // current player turn in game
+	winner Player       // winner of the game, if any. TODO: draw condition
 	status GameStatus   // current game status
 	mu     sync.RWMutex // guards game state
 }
@@ -62,6 +70,7 @@ func NewGame(opt ...GameOption) (*Game, error) {
 	game := &Game{
 		board:  NewBoard(),           // default board state
 		turn:   RedPlayer,            // default starting player
+		winner: UnknownPlayer,        // winner is not known at the start
 		status: GameStatusInProgress, // default game status
 	}
 
@@ -94,6 +103,11 @@ func (g *Game) Board() Board {
 // Rules returns current game rules
 func (g *Game) Rules() Rules {
 	return g.rules
+}
+
+// Winner returns the winner of the game, if any
+func (g *Game) Winner() Player {
+	return g.winner
 }
 
 // Status returns current game status
@@ -202,6 +216,7 @@ func (g *Game) applyMove(ctx context.Context, m Move, moveFunc func(ctx context.
 	g.board = b                              // update the board state after the move
 	g.turn = g.turn.Opponent()               // switch turn to the opponent player
 	g.status = g.determineGameStatus(ctx, b) // update the game status after the move
+	g.winner = g.determineGameWinner(ctx, b) // update the game winner after the move
 
 	return nil
 }
@@ -221,6 +236,26 @@ func (g *Game) determineGameStatus(ctx context.Context, b Board) GameStatus {
 	}
 
 	return GameStatusInProgress
+}
+
+// determineGameWinner checks the current game board state and determines the winner of the game if it has finished.
+func (g *Game) determineGameWinner(ctx context.Context, b Board) Player {
+	if g.determineGameStatus(ctx, b) != GameStatusFinished {
+		return UnknownPlayer // game is not finished, no winner yet
+	}
+
+	for _, player := range []Player{RedPlayer, BlackPlayer} {
+		playerPieces := b.playerSquares(ctx, player)
+		if playerPieces.IsEmpty() {
+			return player.Opponent() // player has no pieces left, opponent wins
+		}
+
+		if boardSimpleMoves(ctx, b, player).IsEmpty() && boardCaptureMoves(ctx, b, player).IsEmpty() {
+			return player.Opponent() // player has no available legal moves left, opponent wins
+		}
+	}
+
+	return UnknownPlayer // both players have pieces left, must be a draw or stalemate (not handled in this implementation)
 }
 
 // GameMoves represents available move types

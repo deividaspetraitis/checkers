@@ -12,6 +12,7 @@ func TestGameSimpleMove(t *testing.T) {
 		name   string
 		game   *Game
 		move   Move
+		winner Player
 		status GameStatus
 		error  bool
 	}{
@@ -47,6 +48,7 @@ func TestGameSimpleMove(t *testing.T) {
 				}
 			}(),
 			move:   Move{{5, 2}, {4, 1}},
+			winner: UnknownPlayer,
 			status: GameStatusInProgress,
 			error:  false,
 		},
@@ -150,6 +152,7 @@ func TestGameSimpleMove(t *testing.T) {
 				}
 			}(),
 			move:   Move{{3, 0}, {4, 1}},
+			winner: UnknownPlayer,
 			status: GameStatusInProgress,
 			error:  false,
 		},
@@ -213,10 +216,12 @@ func TestGameSimpleMove(t *testing.T) {
 					board:  NewBoard(),
 					rules:  NewRules(NewRuleIsCapturesMandatory(true)),
 					status: GameStatusFinished,
+					winner: BlackPlayer,
 					turn:   RedPlayer, // Red color starts
 				}
 			}(),
 			move:   Move{{2, 1}, {3, 0}},
+			winner: BlackPlayer,
 			status: GameStatusFinished,
 			error:  true,
 		},
@@ -252,6 +257,7 @@ func TestGameSimpleMove(t *testing.T) {
 				}
 			}(),
 			move:   Move{{2, 7}, {3, 6}}, // move red to (3,6) to block black's move
+			winner: RedPlayer,
 			status: GameStatusFinished,
 			error:  false,
 		},
@@ -262,6 +268,10 @@ func TestGameSimpleMove(t *testing.T) {
 			err := tt.game.SimpleMove(context.TODO(), tt.move)
 			if (err != nil) != tt.error {
 				t.Errorf("Game.SimpleMove(%v) error = %v, want error: %v", tt.move, err, tt.error)
+			}
+
+			if tt.winner != tt.game.Winner() {
+				t.Errorf("Game.Capture(%v) winner = %v, want winner: %v", tt.move, tt.game.Winner(), tt.winner)
 			}
 
 			if tt.status != tt.game.Status() {
@@ -276,6 +286,7 @@ func TestGameCaptureMove(t *testing.T) {
 		name   string
 		game   *Game
 		move   Move
+		winner Player
 		status GameStatus
 		error  bool
 	}{
@@ -311,6 +322,7 @@ func TestGameCaptureMove(t *testing.T) {
 				}
 			}(),
 			move:   Move{{5, 4}, {3, 6}},
+			winner: UnknownPlayer,
 			status: GameStatusInProgress,
 			error:  false,
 		},
@@ -418,6 +430,7 @@ func TestGameCaptureMove(t *testing.T) {
 				}
 			}(),
 			move:   Move{{2, 5}, {4, 7}}, // capture black piece at (3,6)
+			winner: RedPlayer,
 			status: GameStatusFinished,
 			error:  false,
 		},
@@ -428,6 +441,10 @@ func TestGameCaptureMove(t *testing.T) {
 			err := tt.game.CaptureMove(context.TODO(), tt.move)
 			if (err != nil) != tt.error {
 				t.Errorf("Game.Capture(%v) error = %v, want error: %v", tt.move, err, tt.error)
+			}
+
+			if tt.winner != tt.game.Winner() {
+				t.Errorf("Game.Capture(%v) winner = %v, want winner: %v", tt.move, tt.game.Winner(), tt.winner)
 			}
 
 			if tt.status != tt.game.Status() {
@@ -654,6 +671,158 @@ func TestDetermineGameStatus(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := tt.game.determineGameStatus(context.TODO(), tt.game.board); got != tt.status {
 				t.Errorf("Game.determineGameStatus() = %v, want %v", got, tt.status)
+			}
+		})
+	}
+}
+
+func TestDetermineGameWinner(t *testing.T) {
+	tests := []struct {
+		name   string
+		game   *Game
+		winner Player
+	}{
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   | B |   | B |   | B |   | B |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			name: "Red player has no pieces left, black player wins",
+			game: func() *Game {
+				board := NewBoard()
+				board[0][1], board[0][3], board[0][5], board[0][7] = nil, nil, nil, nil // remove all red pieces
+				board[1][0], board[1][2], board[1][4], board[1][6] = nil, nil, nil, nil // remove all red pieces
+				board[2][1], board[2][3], board[2][5], board[2][7] = nil, nil, nil, nil // remove all red pieces
+				return &Game{
+					board: board,
+					turn:  RedPlayer,
+				}
+			}(),
+			winner: BlackPlayer,
+		},
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   | R |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 | W |   | W |   | W |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   | W |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			name: "Black player has no pieces left, red player wins",
+			game: func() *Game {
+				board := NewBoard()
+				board[5][0], board[5][2], board[5][4], board[5][6] = nil, nil, nil, nil // remove all black pieces
+				board[6][1], board[6][3], board[6][5], board[6][7] = nil, nil, nil, nil // remove all black pieces
+				board[7][0], board[7][2], board[7][4], board[7][6] = nil, nil, nil, nil // remove all black pieces
+				return &Game{
+					board: board,
+					turn:  BlackPlayer,
+				}
+			}(),
+			winner: RedPlayer,
+		},
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   | R |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 | W |   | W |   | W |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   | W |   | W |   | W |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   |   |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   |   |   | B |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			name: "Black player has no legal moves left, red player wins",
+			game: func() *Game {
+				board := NewBoard()
+				board[5][0], board[5][2], board[5][4], board[5][6] = nil, nil, nil, nil // remove all black pieces
+				board[6][1], board[6][3], board[6][5], board[6][7] = nil, nil, nil, nil // remove all black pieces
+				board[7][0], board[7][2], board[7][4], board[7][6] = nil, nil, nil, nil // remove all black pieces
+
+				board[2][7], board[3][6] = nil, board[2][7] // move red to (3,6) to block black's move
+
+				return &Game{
+					board: board,
+					turn:  RedPlayer, // makes no difference in the result if it's red or black turn, but let's say it's red's turn
+				}
+			}(),
+			winner: RedPlayer,
+		},
+		{
+			//   |---|---|---|---|---|---|---|---|
+			// 0 |   | R |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 1 | W |   | W |   | W |   | W |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 2 |   | W |   | W |   | W |   | W |
+			//   |---|---|---|---|---|---|---|---|
+			// 3 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 4 |   |   |   |   |   |   |   |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 5 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			// 6 |   | B |   | B |   | B |   | B |
+			//   |---|---|---|---|---|---|---|---|
+			// 7 | B |   | B |   | B |   | B |   |
+			//   |---|---|---|---|---|---|---|---|
+			//     0   1   2   3   4   5   6   7
+			name: "The winner is not clear ( draw ) when both players has pieces but no available moves left",
+			game: func() *Game {
+				return &Game{
+					board: NewBoard(),
+				}
+			}(),
+			winner: UnknownPlayer,
+		},
+		{
+			name: "The winner is not clear when both players has pieces and available moves left",
+			game: func() *Game {
+				return &Game{
+					board: NewBoard(),
+				}
+			}(),
+			winner: UnknownPlayer,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.game.determineGameWinner(context.TODO(), tt.game.board); got != tt.winner {
+				t.Errorf("Game.determineGameWinner() = %v, want %v", got, tt.winner)
 			}
 		})
 	}
