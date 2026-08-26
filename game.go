@@ -120,6 +120,10 @@ func (g *Game) Status() GameStatus {
 // ApplyMove attempts to apply the given move to the game board and updates the game state accordingly.
 // Error is returned if the move is invalid or cannot be applied.
 func (g *Game) ApplyMove(ctx context.Context, move Move) error {
+	if g.status == GameStatusFinished {
+		return errors.New("the game is finished, no moves can be applied")
+	}
+
 	moves, err := g.legalMoves(ctx, move)
 	if err != nil {
 		return errors.Wrapf(err, "the move path [ %s ] is not available", move)
